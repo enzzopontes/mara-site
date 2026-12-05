@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { authenticateRequestUser } from '@/lib/supabase/route-auth';
 import { paymentErrorResponse } from '@/lib/api-errors';
+import { alertPaidOrder } from '@/lib/admin-order-alert';
+import { adminAlertDeps } from '@/lib/admin-order-alert-deps';
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -141,6 +143,10 @@ export async function GET(req: NextRequest) {
               { status: 409 }
             );
           }
+
+          // Webhook pode atrasar ou não chegar; a reserva atômica impede aviso duplicado
+          const paidOrderId = ownedOrder.id;
+          after(() => alertPaidOrder(supabase, paidOrderId, adminAlertDeps));
         }
       }
 

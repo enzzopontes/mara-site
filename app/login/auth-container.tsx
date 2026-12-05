@@ -20,6 +20,7 @@ import { appToast } from "@/lib/app-toast"
 import { ChevronLeft, X, Loader2 } from "lucide-react"
 import { AuthBHeader } from "@/components/auth-b-header"
 import { AuthDesktopPanelB } from "@/components/auth-desktop-panel-b"
+import { pickName } from "@/lib/display-name"
 
 const RESEND_SECONDS = 59
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -454,9 +455,9 @@ export function AuthContainer({
         data: { user: currentUser },
       } = await supabase.auth.getUser()
 
-      const fullName = currentUser?.user_metadata?.full_name
-      if (fullName && fullName.trim().length > 0) {
-        finishSuccessLogin(fullName.trim())
+      const fullName = pickName(currentUser?.user_metadata?.full_name, currentUser?.user_metadata?.name)
+      if (fullName) {
+        finishSuccessLogin(fullName)
       } else {
         // Usuário novo: pedir nome completo
         appToast.dismiss()
@@ -826,7 +827,7 @@ export function AuthContainer({
                     e.currentTarget.select()
                   }}
                   onBlur={() => setFocusedBox(null)}
-                  className={`w-11 h-14 sm:w-12 border rounded-lg text-center text-[22px] font-bold text-[#1F1B16] lg:text-b-ink bg-white scroll-mb-44 transition-all outline-none max-lg:flex-1 max-lg:min-w-0 max-lg:h-[58px] max-lg:rounded-[14px] max-lg:font-extrabold max-lg:text-b-ink max-lg:shadow-b-card ${
+                  className={`w-11 h-14 sm:w-12 border rounded-lg text-center text-[22px] font-bold text-[#1F1B16] lg:text-b-ink bg-white scroll-mb-44 outline-none max-lg:flex-1 max-lg:min-w-0 max-lg:h-[58px] max-lg:rounded-[14px] max-lg:font-extrabold max-lg:text-b-ink max-lg:shadow-b-card ${
                     focusedBox === index
                       ? "border-2 border-[#1F1B16] lg:border-b-yellow max-lg:border-b-red"
                       : "border-[#ECE7E0] lg:border-(--b-border) max-lg:border-[1.5px] max-lg:border-(--b-border)"

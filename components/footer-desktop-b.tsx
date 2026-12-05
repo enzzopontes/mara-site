@@ -63,7 +63,7 @@ export function FooterDesktopB() {
   const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date())
 
   return (
-    <div className="max-lg:hidden relative bg-b-red font-b-body text-white">
+    <div data-b-footer className="max-lg:hidden relative bg-b-red font-b-body text-white">
       {/* Queijo derretido (sombra laranja + frente amarela), repetido em telas mais largas que 1440px */}
       <div
         aria-hidden="true"

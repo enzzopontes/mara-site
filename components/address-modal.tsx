@@ -54,7 +54,7 @@ export function AddressModal({ isOpen, onClose, onAddressSelect }: AddressModalP
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[92vh] sm:h-[680px] w-full sm:max-w-md flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl shadow-2xl transition-all bg-b-cream"
+        className="flex h-[92vh] sm:h-[680px] w-full sm:max-w-md lg:max-w-[720px] lg:h-[min(780px,90vh)] lg:rounded-[28px] flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl shadow-2xl transition-all bg-b-cream"
       >
         <AddressFlow
           isModal={true}

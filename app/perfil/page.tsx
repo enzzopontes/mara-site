@@ -49,7 +49,10 @@ import {
   WifiOff,
   Award,
   CreditCard,
+  Download,
 } from "lucide-react"
+
+import { pickName } from "@/lib/display-name"
 
 function getInitials(nameOrEmail?: string | null): string {
   if (!nameOrEmail) return "BT"
@@ -329,6 +332,31 @@ function ProfileAccordionItem({
   )
 }
 
+// Atalho para /baixar, com o mesmo visual do cabeçalho dos acordeões.
+function DownloadAppItem() {
+  return (
+    <div>
+      <Link
+        href="/baixar"
+        className="w-full flex items-center justify-between max-lg:min-h-16 max-lg:py-2.5 lg:py-4 lg:min-h-[88px] max-lg:px-0 px-1 text-left active:scale-[0.98] transition-transform group"
+      >
+        <div className="flex items-center gap-3.5 min-w-0 flex-1 pr-3">
+          <div className="max-lg:w-10 max-lg:h-10 max-lg:rounded-full max-lg:bg-[#FFE7A1] max-lg:text-b-red lg:w-11 lg:h-11 lg:rounded-[14px] lg:bg-b-yellow flex items-center justify-center lg:text-b-ink shrink-0">
+            <Download className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="max-lg:text-[15.5px] lg:text-[15px] text-b-ink font-extrabold truncate">Baixar o app</p>
+            <p className="max-lg:text-[13px] max-lg:font-semibold lg:text-xs text-b-ink-secondary truncate mt-0.5">
+              Disponível para Android
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-b-ink-secondary shrink-0" />
+      </Link>
+    </div>
+  )
+}
+
 function ProfileSkeleton() {
   return <PerfilSkeleton />
 }
@@ -414,15 +442,17 @@ export default function PerfilPage() {
       setAddresses([])
       setIsLoadingAddresses(false)
       setNotifPrefs(DEFAULT_NOTIF_PREFS)
+      // Saiu da sessão: não deixa dados pessoais da conta anterior na tela
+      setProfileName("")
+      setProfilePhone("")
+      setProfileCpf("")
+      setCpfTouched(false)
+      setOrdersCount(0)
+      setProfileFeedback(null)
       return
     }
 
-    setProfileName(
-      user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        user.email?.split("@")[0] ||
-        "Cliente Batata Top"
-    )
+    setProfileName(pickName(user.user_metadata?.full_name, user.user_metadata?.name))
     setProfilePhone(formatPhone(user.user_metadata?.phone || ""))
     setProfileCpf(formatCPF(user.user_metadata?.cpf || ""))
 
@@ -440,7 +470,7 @@ export default function PerfilPage() {
           return
         }
         setIsAdmin(data.role === "admin")
-        if (data.full_name) setProfileName(data.full_name)
+        if (pickName(data.full_name)) setProfileName(pickName(data.full_name))
         if (data.phone) setProfilePhone(formatPhone(data.phone))
         if (data.cpf) setProfileCpf(formatCPF(data.cpf))
         setNotifPrefs({
@@ -599,6 +629,13 @@ export default function PerfilPage() {
       const msg = "Por favor, informe seu nome completo."
       setProfileFeedback({ type: "error", message: msg })
       appToast.warning("Nome incompleto", msg)
+      return
+    }
+
+    if (!pickName(trimmedName)) {
+      const msg = "Informe seu nome, não o e-mail. O campo nome não pode conter @."
+      setProfileFeedback({ type: "error", message: msg })
+      appToast.warning("Nome inválido", msg)
       return
     }
 
@@ -909,6 +946,10 @@ export default function PerfilPage() {
                     ]}
                   />
                   </ScrollReveal>
+
+                  <ScrollReveal>
+                    <DownloadAppItem />
+                  </ScrollReveal>
                 </div>
 
                 {/* Rodapé institucional do Perfil */}
@@ -932,21 +973,21 @@ export default function PerfilPage() {
                     {customAvatarUrl ? (
                       <img
                         src={customAvatarUrl}
-                        alt={profileName}
+                        alt={profileName || "Foto do perfil"}
                         className="h-full w-full object-cover"
                         onError={(e) => {
                           e.currentTarget.style.display = "none"
                         }}
                       />
                     ) : (
-                      <span>{getInitials(profileName || user.email)}</span>
+                      <span>{getInitials(profileName)}</span>
                     )}
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1 lg:w-full lg:space-y-2">
                     <div className="flex items-center flex-wrap gap-2 lg:flex-col lg:justify-center">
                       <h1 className="max-lg:font-b-display max-lg:text-[26px] max-lg:leading-8 max-lg:font-black max-lg:text-white lg:font-b-display lg:text-[26px] lg:leading-8 lg:font-black lg:text-white lg:max-w-full truncate">
-                        {profileName}
+                        {profileName || "Cliente Batata Top"}
                       </h1>
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] max-lg:font-bold lg:font-semibold max-lg:bg-white/16 max-lg:text-white lg:bg-white/16 lg:text-white lg:font-bold">
                         <Sparkles className="h-3 w-3 max-lg:text-b-yellow lg:text-b-yellow" />
@@ -954,7 +995,9 @@ export default function PerfilPage() {
                           ? `Fidelidade Ativa • ${ordersCount} ${
                               ordersCount === 1 ? "pedido" : "pedidos"
                             }`
-                          : "Cliente Batata Top"}
+                          : profileName
+                            ? "Cliente Batata Top"
+                            : "Complete seu nome em Dados pessoais"}
                       </span>
                     </div>
 
@@ -1594,6 +1637,10 @@ export default function PerfilPage() {
                       },
                     ]}
                   />
+                  </ScrollReveal>
+
+                  <ScrollReveal>
+                    <DownloadAppItem />
                   </ScrollReveal>
                 </div>
 

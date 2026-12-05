@@ -4,14 +4,9 @@ import { z } from 'zod';
 import { authenticateRequestUser } from '@/lib/supabase/route-auth';
 import { assertSameOriginForCookieAuth } from '@/lib/security-csrf';
 import { isAdminUser } from '@/lib/supabase/admin-server';
-import { sendBarkNotification } from '@/lib/bark-service';
-
-import {
-  ADMIN_ORDERS_CHANNEL_ID,
-  buildExpoPushMessages,
-  buildNewOrderPushContent,
-  sendExpoPush,
-} from '@/lib/push-notifications';
+import { claimAdminAlert, deliverAdminAlert, isAlertTaken } from '@/lib/admin-order-alert';
+import { adminAlertDeps } from '@/lib/admin-order-alert-deps';
+import { ADMIN_ORDERS_CHANNEL_ID, sendExpoPush } from '@/lib/push-notifications';
 
 function getCorsOrigin(req: NextRequest): string {
   const origin = req.headers.get('origin') || '';
@@ -152,7 +147,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Trava anti-repetição: se já foi notificado, responder 200 sem enviar de novo
-    if (order.metadata?.admin_push_sent) {
+    if (isAlertTaken(order.metadata)) {
       return NextResponse.json(
         {
           success: true,
@@ -162,22 +157,6 @@ export async function POST(req: NextRequest) {
         { status: 200, headers: corsHeaders },
       );
     }
-
-    const { data: tokens, error: tokenError } = await supabase
-      .from('admin_push_tokens')
-      .select('expo_push_token');
-
-    if (tokenError) {
-      console.error('[notify-new-order] Erro ao buscar tokens de push:', tokenError);
-      return NextResponse.json(
-        { success: false, error: 'Erro ao buscar destinatários de notificação' },
-        { status: 500, headers: corsHeaders },
-      );
-    }
-
-    const uniqueAdminTokens = [
-      ...new Set((tokens || []).map((t) => t.expo_push_token).filter(Boolean)),
-    ] as string[];
 
     // Buscar tokens do cliente cadastrados em user_push_tokens
     const { data: userTokenRows } = await supabase
@@ -201,24 +180,26 @@ export async function POST(req: NextRequest) {
       p_is_admin: isAdmin,
     });
 
-    // PGRST202/42883: RPC ainda não existe neste banco; segue só com a marcação abaixo.
-    const isClaimMissing = claimError?.code === 'PGRST202' || claimError?.code === '42883';
-
-    if (claimError && !isClaimMissing) {
-      console.error('[notify-new-order] claim_admin_push falhou:', claimError.message);
-      return NextResponse.json(
-        { success: false, error: 'Erro interno ao processar notificação' },
-        { status: 500, headers: corsHeaders },
-      );
-    }
-
-    if (!claimError && !claim?.claimed) {
-      if (claim?.reason === 'already_sent') {
+    // Reserva local quando a RPC falha (ausente, grant, erro) ou diz already_sent: a RPC não
+    // distingue reserva presa (sem admin_push_sent_at há mais de 2 min) de aviso enviado.
+    if (claimError || claim?.reason === 'already_sent') {
+      if (claimError) {
+        console.error('[notify-new-order] claim_admin_push falhou:', claimError.code, claimError.message);
+      }
+      const fallback = await claimAdminAlert(supabase, order.id);
+      if (!fallback.claimed) {
+        if (fallback.reason === 'already_sent') {
+          return NextResponse.json(
+            { success: true, message: 'Notificação já enviada anteriormente', skipped: true },
+            { status: 200, headers: corsHeaders },
+          );
+        }
         return NextResponse.json(
-          { success: true, message: 'Notificação já enviada anteriormente', skipped: true },
-          { status: 200, headers: corsHeaders },
+          { success: false, error: 'Erro interno ao processar notificação' },
+          { status: 500, headers: corsHeaders },
         );
       }
+    } else if (!claim?.claimed) {
       if (claim?.reason === 'rate_limited') {
         return NextResponse.json(
           { success: false, skipped: true, error: 'Muitas notificações em pouco tempo' },
@@ -231,103 +212,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Registrar horário do envio via rpc merge_order_metadata
-    await supabase.rpc('merge_order_metadata', {
-      order_id: order.id,
-      patch: {
-        admin_push_sent: true,
-        admin_push_sent_at: new Date().toISOString(),
-      },
-    });
+    const alert = await deliverAdminAlert(supabase, order, adminAlertDeps);
 
-    let adminMessages: any[] = [];
-    let customerMessages: any[] = [];
-    let pushResult: any = null;
-    let customerPushResult: any = null;
-
-    try {
-      const content = buildNewOrderPushContent(order, order.order_items || []);
-      adminMessages = buildExpoPushMessages(uniqueAdminTokens, content);
-
-      const etaMin = Number(order.metadata?.eta_minutes) || 30;
-      const etaMax = order.metadata?.eta_minutes ? etaMin + 15 : 45;
-      customerMessages = uniqueUserTokens.map((to) => ({
-        to,
-        title: 'Pedido confirmado',
-        body: `Estamos preparando seu pedido. Previsão de entrega: ${etaMin} a ${etaMax} min`,
-        sound: 'default',
-        priority: 'high',
-        data: {
-          orderId: order.id,
-          screen: 'pedidos',
-          url: `/pedidos/${order.id}`,
-        },
-        android: {
-          color: '#FFB800',
-          priority: 'high',
-        },
-      }));
-
-      const [adminRes, custRes] = await Promise.all([
-        sendExpoPush(adminMessages),
-        sendExpoPush(customerMessages),
-      ]);
-      pushResult = adminRes;
-      customerPushResult = custRes;
-
-      if (!pushResult.ok && !customerPushResult.ok) {
-        throw new Error('Falha retornada pelo serviço Expo Push');
-      }
-    } catch (pushErr: any) {
-      console.error('[notify-new-order] Falha no envio de push:', pushErr);
-      // Se o envio falhar, regrava admin_push_sent = false
-      await supabase.rpc('merge_order_metadata', {
-        order_id: order.id,
-        patch: {
-          admin_push_sent: false,
-          admin_push_failed_at: new Date().toISOString(),
-        },
-      });
+    // Falha de entrega: reserva já liberada; 502 faz o cliente tentar de novo
+    if (alert.status === 'failed' && alert.reason !== 'no_recipients') {
       return NextResponse.json(
         { success: false, error: 'Falha no envio de notificações push' },
-        { status: 500, headers: corsHeaders },
+        { status: 502, headers: corsHeaders },
       );
     }
 
-    let barkDelivered = false;
+    // Aviso ao cliente só depois do admin, para o retry não duplicar
+    const etaMin = Number(order.metadata?.eta_minutes) || 30;
+    const etaMax = order.metadata?.eta_minutes ? etaMin + 15 : 45;
+    const customerMessages = uniqueUserTokens.map((to) => ({
+      to,
+      title: 'Pedido confirmado',
+      body: `Estamos preparando seu pedido. Previsão de entrega: ${etaMin} a ${etaMax} min`,
+      sound: 'default',
+      priority: 'high',
+      data: {
+        orderId: order.id,
+        screen: 'pedidos',
+        url: `/pedidos/${order.id}`,
+      },
+      android: {
+        color: '#FFB800',
+        priority: 'high',
+      },
+    }));
 
-    // NEW-08 FIX: Aguarda envio do Bark antes de encerrar a função serverless (evita corte por freeze da Vercel)
+    let customerPushResult: any = null;
     try {
-      const barkRes = await sendBarkNotification({
-        id: order.id,
-        order_number: order.order_number,
-        customer_name: order.customer_name,
-        total_amount: order.total_amount,
-        payment_method: order.payment_method,
-      });
-      if (barkRes.success) {
-        barkDelivered = true;
-        await supabase.rpc('merge_order_metadata', {
-          order_id: order.id,
-          patch: {
-            bark_attempts: 1,
-            bark_last_sent_at: new Date().toISOString(),
-          },
-        });
-      }
+      customerPushResult = await sendExpoPush(customerMessages);
     } catch (err: any) {
-      console.warn('[notify-new-order] Bark push fail-safe:', err?.message || err);
-    }
-
-    // Admin não foi avisado (sem push entregue ao admin e sem Bark): libera a reserva para nova tentativa
-    if ((!adminMessages.length || !pushResult?.ok) && !barkDelivered) {
-      await supabase.rpc('merge_order_metadata', {
-        order_id: order.id,
-        patch: {
-          admin_push_sent: false,
-          admin_push_failed_at: new Date().toISOString(),
-        },
-      });
+      console.warn('[notify-new-order] push do cliente falhou:', err?.message || err);
     }
 
     // Cliente comum não recebe tickets/erros do Expo nem contagem de aparelhos
@@ -338,10 +257,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        sent_admin: adminMessages.length,
+        sent_admin: alert.adminCount,
         sent_customer: customerMessages.length,
         channelId: ADMIN_ORDERS_CHANNEL_ID,
-        push: pushResult,
+        push: alert.pushResult,
         push_customer: customerPushResult,
       },
       { headers: corsHeaders },

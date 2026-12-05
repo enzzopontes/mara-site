@@ -263,7 +263,8 @@ export function FeaturedProducts({
               return (
                 <section
                   key={`bd-${cat.id}`}
-                  className="flex min-w-0 flex-col gap-4 scroll-mt-[180px]"
+                  data-d-section-slug={cat.slug}
+                  className="flex min-w-0 flex-col gap-4 scroll-mt-[232px]"
                 >
                   <ScrollReveal>
                     {sectionTitle(

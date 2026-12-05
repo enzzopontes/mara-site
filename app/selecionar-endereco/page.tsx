@@ -15,8 +15,8 @@ function SelecionarEnderecoContent() {
     <>
       <DesktopHeaderB />
       {/* Desktop: fluxo dentro de um card central de 640px entre o header e o rodapé B. */}
-      <div className="min-h-screen w-full bg-[#FAF8F5] flex justify-center max-lg:bg-b-cream lg:min-h-0 lg:bg-b-cream lg:px-6 lg:py-14">
-        <div className="w-full max-w-lg min-h-screen bg-white shadow-xl flex flex-col lg:max-w-[640px] lg:min-h-0 lg:overflow-hidden lg:rounded-[28px] lg:shadow-b-card">
+      <div className="min-h-screen w-full bg-[#FAF8F5] flex justify-center max-lg:bg-b-cream lg:min-h-0 lg:bg-b-cream lg:px-6 lg:-mt-[46px] lg:pt-[102px] lg:pb-14">
+        <div className="w-full max-w-lg min-h-screen bg-white shadow-xl flex flex-col lg:max-w-[720px] lg:bg-b-cream lg:min-h-0 lg:overflow-hidden lg:rounded-[28px] lg:shadow-b-card">
           <AddressFlow redirectUrl={redirectTo} />
         </div>
       </div>

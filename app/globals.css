@@ -416,3 +416,9 @@
     animation: none !important;
   }
 }
+/* Redesign B desktop: com a cápsula da sacola visível, o rodapé ganha respiro para não ficar coberto */
+@media (min-width: 1024px) {
+  body:has([data-cart-capsule]) [data-b-footer] {
+    padding-bottom: 96px;
+  }
+}

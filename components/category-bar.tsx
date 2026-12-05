@@ -316,6 +316,10 @@ export function CategoryBar({
 // Port de Batatop-app/components/home/HomeCategories.js.
 // ═════════════════════════════════════════════════════════════════════════════
 const B_CIRCLE = 58
+const B_DESKTOP_HEADER_HEIGHT = 111
+// O queijo do header desce 46px abaixo da faixa vermelha; os chips fixos começam depois dele.
+const B_DESKTOP_DRIP_HEIGHT = 46
+const B_DESKTOP_STRIP_BOTTOM = B_DESKTOP_HEADER_HEIGHT + 48 + 44 + 12
 const B_HEADER_HEIGHT = 68
 const B_STRIP_HEIGHT = 18 + 38 + 10
 
@@ -491,10 +495,55 @@ export function CategoryChipsDesktopB({ items = DEFAULT_HOME_BAR_ITEMS }: { item
     .filter((c) => c.show_on_home_bar_desktop)
     .sort((a, b) => a.home_bar_order - b.home_bar_order || a.name.localeCompare(b.name))
 
+  const sectionRef = useRef<HTMLElement>(null)
+  const [stuck, setStuck] = useState(false)
+
+  // A faixa fixa aparece quando os chips originais passam por baixo do header e sai no rodapé.
+  useEffect(() => {
+    let rafId: number | null = null
+    const update = () => {
+      rafId = null
+      const el = sectionRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const footer = document.querySelector('footer[role="contentinfo"]')
+      // Sai quando o rodapé ocupa a metade de baixo da tela (em telas altas ele nunca chega à faixa).
+      const footerReached = Boolean(
+        footer && footer.getBoundingClientRect().top < Math.max(B_DESKTOP_STRIP_BOTTOM, window.innerHeight / 2),
+      )
+      setStuck(rect.height > 0 && rect.bottom < B_DESKTOP_HEADER_HEIGHT + B_DESKTOP_DRIP_HEIGHT && !footerReached)
+    }
+    const onScroll = () => {
+      if (rafId === null) rafId = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
+  }, [list.length])
+
   if (list.length === 0) return null
 
+  // Na Início, o chip fixo rola até a seção da categoria; sem seção, segue o link para o cardápio.
+  const scrollToSection = (e: React.MouseEvent, cat: Category) => {
+    if (cat.kind === "home_shortcut" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const slug = normalizeLegacyCategorySlug(cat.slug)
+    const target = Array.from(document.querySelectorAll<HTMLElement>("[data-d-section-slug]")).find(
+      (el) => normalizeLegacyCategorySlug(el.dataset.dSectionSlug) === slug,
+    )
+    if (!target) return
+    e.preventDefault()
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })
+  }
+
   return (
-    <nav aria-label="Categorias" className="font-b-body">
+    <>
+    <nav ref={sectionRef} aria-label="Categorias" className="font-b-body">
       <ul className="flex flex-wrap gap-3">
         {list.map((cat, idx) => {
           const primary = idx === 0
@@ -538,5 +587,41 @@ export function CategoryChipsDesktopB({ items = DEFAULT_HOME_BAR_ITEMS }: { item
         })}
       </ul>
     </nav>
+
+    {/* Fica sob o header (z-40): o queijo escorre por cima do respiro superior da faixa */}
+    <nav
+      aria-label="Categorias fixas no topo"
+      aria-hidden={!stuck}
+      inert={!stuck}
+      className={`max-lg:hidden fixed inset-x-0 z-30 border-b border-(--b-border) bg-b-cream pt-[48px] pb-3 font-b-body transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
+        stuck ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 -translate-y-2.5"
+      }`}
+      style={{ top: B_DESKTOP_HEADER_HEIGHT }}
+    >
+      <ul className="mx-auto flex w-fit max-w-full gap-2.5 overflow-x-auto no-scrollbar px-8">
+        {list.map((cat) => (
+          <li key={cat.id} className="shrink-0">
+            <Link
+              href={getCategoryHref(cat)}
+              onClick={(e) => scrollToSection(e, cat)}
+              className="flex h-11 items-center gap-2 rounded-full border border-(--b-border) bg-white pr-4 pl-2 text-b-ink hover:border-b-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-b-red"
+            >
+              <CategoryIcon
+                iconUrl={cat.icon_url}
+                iconType={cat.icon_type}
+                iconScale={cat.icon_scale}
+                fallbackIcon={cat.fallback_icon}
+                accentColor={cat.accent_color}
+                alt=""
+                sizeClassName="w-7 h-7"
+                iconClassName="w-4 h-4"
+              />
+              <span className="text-sm font-black whitespace-nowrap">{cat.name}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    </>
   )
 }

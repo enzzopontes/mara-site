@@ -10,6 +10,7 @@ import { MeltDrips } from "@/components/melt-drips"
 import { ProductCard } from "@/components/product-card"
 import { useAuth } from "@/lib/auth-context"
 import { getFirstName, getGreeting } from "@/lib/b-home"
+import { pickName } from "@/lib/display-name"
 
 // Mesmo texto da busca do app (Batatop-app/components/home/HomeHero.js).
 const SEARCH_PLACEHOLDER = "Buscar em Batata Top - Delivery"
@@ -65,7 +66,7 @@ export function Hero({
     setTimeGreeting(getGreeting())
   }, [])
   const firstName = getFirstName(
-    user?.user_metadata?.full_name || user?.email?.split("@")[0]?.replace(/[._-]+/g, " "),
+    pickName(user?.user_metadata?.full_name, user?.user_metadata?.name),
   )
   const greeting = timeGreeting ? (firstName ? `${timeGreeting}, ${firstName}` : timeGreeting) : "Olá"
 

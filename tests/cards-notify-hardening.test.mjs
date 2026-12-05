@@ -18,7 +18,7 @@ test("cards: rate limit por usuário em POST e DELETE, falhando fechado; PATCH l
 
 test("notify-new-order: reserva atômica antes do envio e resposta mínima para cliente", () => {
   const claim = notify.indexOf("rpc('claim_admin_push'")
-  assert.ok(claim > 0 && claim < notify.indexOf("sendExpoPush(adminMessages)"))
+  assert.ok(claim > 0 && claim < notify.indexOf("deliverAdminAlert(supabase, order"))
   const minimal = notify.indexOf("if (!isAdmin) {\n      return NextResponse.json({ success: true }")
-  assert.ok(minimal > 0 && minimal < notify.indexOf("push: pushResult"))
+  assert.ok(minimal > 0 && minimal < notify.indexOf("push: alert.pushResult"))
 })

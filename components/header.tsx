@@ -25,6 +25,7 @@ import { storeStatusManager } from "@/lib/store-status-manager"
 import { isAdmin as checkIsAdmin } from "@/lib/supabase/admin"
 import { MeltDrips } from "@/components/melt-drips"
 import { formatMoneyBR } from "@/lib/b-home"
+import { pickName } from "@/lib/display-name"
 
 interface HeaderProps {
   variant?: "default" | "simple"
@@ -37,8 +38,8 @@ function getTimeGreeting(): string {
   return "Boa noite"
 }
 
-function getFirstName(fullName?: string | null, email?: string | null): string | null {
-  const raw = fullName?.trim() || email?.split("@")[0]?.replace(/[._-]+/g, " ")?.trim()
+function getFirstName(fullName?: string | null): string | null {
+  const raw = fullName?.trim()
   if (!raw) return null
   const first = raw.split(/\s+/)[0]
   if (!first) return null
@@ -75,7 +76,7 @@ export function Header({ variant = "default" }: HeaderProps) {
 
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
-  const firstName = user ? getFirstName(user.user_metadata?.full_name, user.email) : null
+  const firstName = user ? getFirstName(pickName(user.user_metadata?.full_name, user.user_metadata?.name)) : null
   const greeting = firstName ? `${timeGreeting}, ${firstName}` : timeGreeting
 
   useEffect(() => {

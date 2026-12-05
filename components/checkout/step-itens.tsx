@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import {
+import { Ticket,
   Trash2,
   Plus,
   Minus,
@@ -318,15 +318,9 @@ export function StepItens({
           className="flex items-center justify-between bg-white p-3 border-[#ECE7E0] cursor-pointer hover:border-[#E3A008]/50 transition-colors border-0 rounded-[20px] shadow-b-card max-lg:px-4 max-lg:py-2.5"
         >
           <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-            <div className="relative w-8 h-8 flex-shrink-0 max-lg:w-9 max-lg:h-9">
-              <Image
-                src="/assets/cuponpretobranco.png"
-                alt="Cupom"
-                fill
-                sizes="32px"
-                className="object-contain"
-              />
-            </div>
+            <span aria-hidden="true" className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-b-yellow text-b-ink">
+              <Ticket className="h-7 w-7" />
+            </span>
             <div className="flex-1 min-w-0">
               <p className="leading-tight text-[15px] font-extrabold text-b-ink">Nenhum cupom aplicado</p>
               <p className="mt-0.5 text-[13px] font-semibold text-b-ink-secondary leading-[calc(1/0.75)]">

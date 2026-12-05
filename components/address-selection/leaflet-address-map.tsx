@@ -149,7 +149,7 @@ export default function LeafletAddressMap({
   }
 
   return (
-    <div className={`max-lg:bg-b-cream-dark relative isolate z-0 h-full w-full overflow-hidden bg-[#EFE9DD] ${className}`}>
+    <div className={`max-lg:bg-b-cream-dark lg:bg-b-cream-dark relative isolate z-0 h-full w-full overflow-hidden bg-[#EFE9DD] ${className}`}>
       <div
         ref={containerRef}
         className="absolute inset-0 h-full w-full"
@@ -159,11 +159,11 @@ export default function LeafletAddressMap({
       />
 
       {interactive && (
-        <div className="absolute bottom-44 right-4 z-[500] flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg max-lg:border-(--b-border)">
+        <div className="absolute bottom-44 right-4 z-[500] flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg max-lg:border-(--b-border) lg:border-(--b-border)">
           <button
             type="button"
             onClick={() => zoomBy(1)}
-            className="flex h-11 w-11 items-center justify-center border-b border-slate-100 text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100 max-lg:border-(--b-border) max-lg:text-b-ink-secondary max-lg:hover:bg-b-cream max-lg:active:bg-b-cream-dark"
+            className="flex h-11 w-11 items-center justify-center border-b border-slate-100 text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100 max-lg:border-(--b-border) lg:border-(--b-border) max-lg:text-b-ink-secondary lg:text-b-ink-secondary max-lg:hover:bg-b-cream lg:hover:bg-b-cream max-lg:active:bg-b-cream-dark lg:active:bg-b-cream-dark"
             aria-label="Aproximar mapa"
           >
             <Plus className="h-5 w-5" />
@@ -171,7 +171,7 @@ export default function LeafletAddressMap({
           <button
             type="button"
             onClick={() => zoomBy(-1)}
-            className="flex h-11 w-11 items-center justify-center text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100 max-lg:text-b-ink-secondary max-lg:hover:bg-b-cream max-lg:active:bg-b-cream-dark"
+            className="flex h-11 w-11 items-center justify-center text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100 max-lg:text-b-ink-secondary lg:text-b-ink-secondary max-lg:hover:bg-b-cream lg:hover:bg-b-cream max-lg:active:bg-b-cream-dark lg:active:bg-b-cream-dark"
             aria-label="Afastar mapa"
           >
             <Minus className="h-5 w-5" />
@@ -183,7 +183,7 @@ export default function LeafletAddressMap({
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noopener noreferrer"
-        className={`max-lg:text-b-ink-secondary absolute left-1.5 z-[500] rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-slate-600 ${
+        className={`max-lg:text-b-ink-secondary lg:text-b-ink-secondary absolute left-1.5 z-[500] rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-slate-600 ${
           interactive ? "bottom-[5.25rem]" : "bottom-1.5"
         }`}
       >

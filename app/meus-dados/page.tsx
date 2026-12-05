@@ -15,6 +15,7 @@ import { BAccountHeader } from "@/components/b-account-header"
 import { useEffect, useState } from "react"
 import { OrderSummary } from "@/components/order-summary"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { pickName } from "@/lib/display-name"
 
 function formatCPF(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11)
@@ -77,7 +78,7 @@ export default function MeusDadosPage() {
     let mounted = true
 
     setFormData({
-      full_name: user.user_metadata?.full_name || "",
+      full_name: pickName(user.user_metadata?.full_name, user.user_metadata?.name),
       phone: formatPhone(user.user_metadata?.phone || ""),
       cpf: formatCPF(user.user_metadata?.cpf || ""),
       birth_date: user.user_metadata?.birth_date || "",
@@ -91,7 +92,7 @@ export default function MeusDadosPage() {
       .then(({ data }: any) => {
         if (!mounted || !data) return
         setFormData((prev) => ({
-          full_name: data.full_name || prev.full_name,
+          full_name: pickName(data.full_name) || prev.full_name,
           phone: formatPhone(data.phone || prev.phone),
           cpf: formatCPF(data.cpf || prev.cpf),
           birth_date: prev.birth_date,
@@ -114,6 +115,10 @@ export default function MeusDadosPage() {
     const trimmedName = formData.full_name.trim()
     if (trimmedName.length < 3) {
       appToast.warning("Nome incompleto", "Por favor, insira seu nome completo.")
+      return
+    }
+    if (!pickName(trimmedName)) {
+      appToast.warning("Nome inválido", "Informe seu nome, não o e-mail. O campo nome não pode conter @.")
       return
     }
 

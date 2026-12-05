@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useAuth } from "@/lib/auth-context"
 import { appToast } from "@/lib/app-toast"
+import { pickName } from "@/lib/display-name"
 import {
   ResponsiveModal,
   ResponsiveModalContent,
@@ -77,7 +78,7 @@ export function FeedbackModal({ orderId, orderNumber, initialRating = 0, onClose
       const feedbackData = {
         order_id: orderId,
         user_id: user?.id || null,
-        customer_name: user?.user_metadata?.full_name || "Cliente",
+        customer_name: pickName(user?.user_metadata?.full_name, user?.user_metadata?.name) || "Cliente",
         customer_phone: user?.user_metadata?.phone || "",
         rating,
         comment: comment.trim() || null,

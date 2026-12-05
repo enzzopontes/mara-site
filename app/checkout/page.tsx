@@ -30,6 +30,8 @@ import { CheckoutSkeleton } from "@/components/skeletons/checkout-skeleton"
 import { AddressModal } from "@/components/address-modal"
 import { DesktopHeaderB, DesktopFooterB } from "@/components/desktop-b-chrome"
 import { AddToCartDialog } from "@/components/add-to-cart-dialog"
+import { requestAdminOrderAlert } from "@/lib/notify-new-order-client"
+import { pickName } from "@/lib/display-name"
 
 const MIN_ORDER_VALUE = 20.0
 
@@ -265,7 +267,7 @@ export default function CheckoutPage() {
 
         // Dados do Usuário e Endereços
         if (user) {
-          setNome(user.user_metadata?.full_name || "")
+          setNome(pickName(user.user_metadata?.full_name, user.user_metadata?.name))
           let userPhone = (user.phone || user.user_metadata?.phone || "").trim()
 
           const userAddrs = await addressesManager.getUserAddresses(user.id)
@@ -769,6 +771,10 @@ export default function CheckoutPage() {
       setErrorMessage("Por favor, digite seu nome completo para identificação.")
       return false
     }
+    if (!pickName(nome)) {
+      setErrorMessage("Informe seu nome, não o e-mail. O campo Nome não pode conter @.")
+      return false
+    }
     if (!telefone.trim() || !isValidPhone(telefone)) {
       setErrorMessage("Informe um número de WhatsApp válido com DDD (ex: 14 99999-9999).")
       return false
@@ -1254,22 +1260,19 @@ export default function CheckoutPage() {
         })
         reportOrderToMeta(orderId)
         // Dispara notificação push para os administradores
-        getSupabaseBrowserClient()
-          .auth.getSession()
-          .then((sessionRes: any) => {
-            const token = sessionRes?.data?.session?.access_token
-            if (token && orderId) {
-              fetch("/api/notify-new-order", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ orderId }),
-              }).catch(() => {})
-            }
+        // Sem token na sessão: tenta renovar; se ainda faltar, a rota autentica pelo cookie (mesma origem)
+        const auth = getSupabaseBrowserClient().auth
+        auth
+          .getSession()
+          .then(async (sessionRes: any) => {
+            const token =
+              sessionRes?.data?.session?.access_token ||
+              (await auth.refreshSession().catch(() => null))?.data?.session?.access_token
+            if (orderId) void requestAdminOrderAlert(orderId, token)
           })
-          .catch(() => {})
+          .catch(() => {
+            if (orderId) void requestAdminOrderAlert(orderId)
+          })
       }
 
       // Limpa a sacola e redireciona direto para a tela de acompanhamento/pagamento

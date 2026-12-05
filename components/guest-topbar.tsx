@@ -19,6 +19,13 @@ export function GuestTopbar({ onOpenAuth, desktopOnly = false }: GuestTopbarProp
   const [isExiting, setIsExiting] = useState(false)
   // undefined = sessão ainda não resolvida (não conta como visitante)
   const prevUserRef = useRef<typeof user | undefined>(undefined)
+  // Só anima a saída se o aviso estava mesmo na tela como visitante
+  const asideRef = useRef<HTMLElement>(null)
+  const wasVisibleRef = useRef(false)
+
+  useEffect(() => {
+    if (!user) wasVisibleRef.current = asideRef.current !== null
+  })
 
   // Monitora alterações do estado do mapa e modal de endereço
   useEffect(() => {
@@ -59,7 +66,7 @@ export function GuestTopbar({ onOpenAuth, desktopOnly = false }: GuestTopbarProp
   // Gerencia a animação elástica de saída ao autenticar (spring exit com antecipação)
   useEffect(() => {
     if (loading) return
-    if (prevUserRef.current === null && user) {
+    if (prevUserRef.current === null && user && wasVisibleRef.current) {
       setIsExiting(true)
       const timer = setTimeout(() => {
         setIsExiting(false)
@@ -107,6 +114,7 @@ export function GuestTopbar({ onOpenAuth, desktopOnly = false }: GuestTopbarProp
 
     return (
       <aside
+        ref={asideRef}
         aria-label="Aviso para clientes convidados"
         className="hidden lg:block w-full bg-b-yellow text-b-ink font-b-body py-3 px-8 xl:px-20 relative z-30 transition-all duration-300"
       >
@@ -159,6 +167,7 @@ export function GuestTopbar({ onOpenAuth, desktopOnly = false }: GuestTopbarProp
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Aviso para clientes convidados"
       className="lg:hidden fixed left-4 right-4 z-40 transition-[bottom,transform] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] pointer-events-auto select-none font-b-body"
       style={{ bottom: bottomOffset }}

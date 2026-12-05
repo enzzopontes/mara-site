@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import {
-  buildExpoPushMessages,
-  buildNewOrderPushContent,
-  sendExpoPush,
-} from '@/lib/push-notifications';
-import { sendBarkNotification } from '@/lib/bark-service';
+import { buildExpoPushMessages, sendExpoPush } from '@/lib/push-notifications';
+import { alertPaidOrder } from '@/lib/admin-order-alert';
+import { adminAlertDeps } from '@/lib/admin-order-alert-deps';
 import { validateWebhookSignature } from '@/lib/security-transport';
 import { sendPurchaseToMeta } from '@/lib/meta-capi';
 
@@ -167,7 +164,10 @@ export async function POST(req: NextRequest) {
       await sendPurchaseToMeta(supabase, externalRef);
     }
 
-    if (isApproved || needsReview) {
+    // Aviso de pedido novo: reserva atômica, no máximo um por pedido (webhook x pix-status x cartão)
+    const alert = isApproved ? await alertPaidOrder(supabase, externalRef, adminAlertDeps) : null;
+
+    if (needsReview) {
       try {
         const { data: tokenRows } = await supabase
           .from('admin_push_tokens')
@@ -176,61 +176,6 @@ export async function POST(req: NextRequest) {
         const uniqueTokens = [
           ...new Set((tokenRows || []).map((t: any) => t.expo_push_token).filter(Boolean)),
         ] as string[];
-
-        if (isApproved) {
-          const { data: orderData } = await supabase
-            .from('orders')
-            .select(`
-              id, order_number, customer_name, customer_phone, metadata,
-              delivery_type, customer_address, customer_complement, customer_neighborhood,
-              payment_method, total_amount, notes,
-              order_items (id, product_name, quantity, product_price, adicionais)
-            `)
-            .eq('id', externalRef)
-            .maybeSingle();
-
-          if (orderData) {
-            const alreadyPushSent = Boolean(orderData.metadata?.admin_push_sent);
-            const alreadyBarkSent = Number(orderData.metadata?.bark_attempts || 0) > 0;
-
-            if (!alreadyPushSent && uniqueTokens.length > 0) {
-              const content = buildNewOrderPushContent(orderData, orderData.order_items || []);
-              const messages = buildExpoPushMessages(uniqueTokens, content);
-              await sendExpoPush(messages);
-
-              await supabase.rpc('merge_order_metadata', {
-                order_id: externalRef,
-                patch: {
-                  admin_push_sent: true,
-                  admin_push_sent_at: new Date().toISOString(),
-                },
-              });
-            }
-
-            // NEW-08 FIX: Bark desacoplado de uniqueTokens.length > 0 e aguardado com await antes de encerrar a resposta HTTP
-            if (!alreadyBarkSent) {
-              try {
-                const barkRes = await sendBarkNotification({
-                  id: orderData.id,
-                  order_number: orderData.order_number,
-                  customer_name: orderData.customer_name,
-                  total_amount: orderData.total_amount,
-                  payment_method: orderData.payment_method,
-                });
-                await supabase.rpc('merge_order_metadata', {
-                  order_id: externalRef,
-                  patch: {
-                    bark_attempts: 1,
-                    bark_last_sent_at: new Date().toISOString(),
-                    ...(barkRes.success ? {} : { bark_last_error: barkRes.error || 'failed' }),
-                  },
-                });
-              } catch (err: any) {
-                console.warn('[webhook] Bark push fail-safe:', err?.message || err);
-              }
-            }
-          }
-        }
 
         if (needsReview && uniqueTokens.length > 0) {
           const orderNumLabel = result.order_number
@@ -255,6 +200,11 @@ export async function POST(req: NextRequest) {
       } catch (pushErr: any) {
         console.error('[webhook] Falha não-bloqueante ao disparar push:', pushErr?.message);
       }
+    }
+
+    // Falha de envio: responde 500 para o Mercado Pago reenviar (apply_payment_result é idempotente)
+    if (alert?.status === 'failed' && alert.reason !== 'no_recipients') {
+      return NextResponse.json({ error: 'admin_alert_failed' }, { status: 500 });
     }
 
     return NextResponse.json({ received: true, action }, { status: 200 });

@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { sendBarkNotification } from '@/lib/bark-service';
+import { alertPaidOrder } from '@/lib/admin-order-alert';
+import { adminAlertDeps } from '@/lib/admin-order-alert-deps';
 import { authenticateRequestUser } from '@/lib/supabase/route-auth';
 import { assertSameOriginForCookieAuth } from '@/lib/security-csrf';
 import { paymentErrorResponse } from '@/lib/api-errors';
@@ -333,26 +334,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (applyRes?.action === 'order_approved') {
-        try {
-          const barkRes = await sendBarkNotification({
-            id: order.id,
-            order_number: applyRes.order_number ?? order.order_number,
-            customer_name: order.customer_name,
-            total_amount: numericAmount,
-            payment_method: effectiveCardType === 'debit' ? 'Cartão de Débito' : 'Cartão de Crédito',
-          });
-          if (barkRes.success) {
-            await supabase.rpc('merge_order_metadata', {
-              order_id: orderId,
-              patch: {
-                bark_attempts: 1,
-                bark_last_sent_at: new Date().toISOString(),
-              },
-            });
-          }
-        } catch (notifyErr: any) {
-          console.warn('[card-payment] Falha ao notificar Bark pós-aprovação:', notifyErr?.message);
-        }
+        after(() => alertPaidOrder(supabase, orderId, adminAlertDeps));
       }
     }
 
