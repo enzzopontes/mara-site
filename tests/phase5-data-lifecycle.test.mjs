@@ -3,6 +3,20 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 
+// Scripts só de permissões (REVOKE/GRANT, opcionalmente em BEGIN/COMMIT) já são
+// idempotentes: rodar de novo não muda nada.
+function isOnlyGrantRevoke(sql) {
+  const statements = sql
+    .replace(/--.*$/gm, '')
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return (
+    statements.some((s) => /^(GRANT|REVOKE)\b/i.test(s)) &&
+    statements.every((s) => /^(GRANT|REVOKE|BEGIN|COMMIT)\b/i.test(s))
+  )
+}
+
 test('Phase 5 - SQL Migration Sequential Order and Idempotency', () => {
   const scriptsDir = path.resolve('scripts')
   assert.ok(fs.existsSync(scriptsDir), 'Diretório scripts/ deve existir')
@@ -18,7 +32,8 @@ test('Phase 5 - SQL Migration Sequential Order and Idempotency', () => {
       content.includes('OR REPLACE') ||
       content.includes('DROP POLICY IF EXISTS') ||
       content.includes('DROP FUNCTION IF EXISTS') ||
-      content.includes('ON CONFLICT')
+      content.includes('ON CONFLICT') ||
+      isOnlyGrantRevoke(content)
     assert.ok(hasIdempotency, `Migration ${file} deve conter cláusula de idempotência`)
   }
 })
