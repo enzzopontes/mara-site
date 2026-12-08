@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/lib/auth-context"
+import { StoreHoursText } from "@/components/store-hours-text"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -60,6 +62,7 @@ const LEGAL_LINK_CLASS = `rounded text-xs leading-4 font-black uppercase trackin
  * queijo escorrendo no topo, marca, atalhos, conta, atendimento, dados legais/LGPD e links jurídicos.
  */
 export function FooterDesktopB() {
+  const { user } = useAuth()
   const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date())
 
   return (
@@ -165,14 +168,23 @@ export function FooterDesktopB() {
           {/* Sua conta */}
           <nav aria-label="Sua Conta" className="flex flex-col gap-2.5 xl:w-[220px] xl:shrink-0">
             <h2 className="text-[13px] leading-[18px] font-black uppercase tracking-[0.8px]">Sua Conta</h2>
-            <Link href="/cadastro" prefetch={false} className={ACCOUNT_CLASS}>
-              <User className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
-              Criar Conta
-            </Link>
-            <Link href="/login" prefetch={false} className={ACCOUNT_CLASS}>
-              <LogIn className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
-              Fazer Login
-            </Link>
+            {user ? (
+              <Link href="/perfil" prefetch={false} className={ACCOUNT_CLASS}>
+                <User className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
+                Meu Perfil
+              </Link>
+            ) : (
+              <>
+                <Link href="/cadastro" prefetch={false} className={ACCOUNT_CLASS}>
+                  <User className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
+                  Criar Conta
+                </Link>
+                <Link href="/login" prefetch={false} className={ACCOUNT_CLASS}>
+                  <LogIn className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
+                  Fazer Login
+                </Link>
+              </>
+            )}
             <Link href="/meus-dados" prefetch={false} className={ACCOUNT_CLASS}>
               <ShieldCheck className="h-4 w-4 shrink-0 text-b-red" aria-hidden="true" />
               Meus Dados &amp; Privacidade
@@ -191,7 +203,7 @@ export function FooterDesktopB() {
                 <Clock className="h-5 w-5 shrink-0 text-b-yellow" aria-hidden="true" />
                 <span>
                   <span className="block font-black">Segunda a Segunda</span>
-                  <span className="block font-bold text-white/90">10:00 às 22:30</span>
+                  <span className="block font-bold text-white/90"><StoreHoursText /></span>
                 </span>
               </li>
               <li className="flex items-start gap-3">

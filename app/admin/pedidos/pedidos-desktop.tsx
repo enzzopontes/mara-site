@@ -45,6 +45,7 @@ import { formatBRL, getWhatsAppUrl } from "@/components/admin/admin-format"
 import type { Order } from "@/lib/orders-manager"
 import { buildWazeNavigationUrl, isPickupDeliveryType } from "@/lib/waze"
 import { cn } from "@/lib/utils"
+import { formatPaymentMethodLabel } from "@/lib/payment-label"
 
 type Filter = "all" | Order["status"]
 
@@ -321,7 +322,7 @@ function OrderRow({ order, selected, onSelect }: { order: Order; selected: boole
       </span>
       {summary && <span className="truncate text-[13px] font-semibold text-[#1F1B16]">{summary}</span>}
       <span className="truncate text-[12px] font-medium text-[#9C9188]">
-        {place} · {order.paymentMethod || "Não informado"}
+        {place} · {formatPaymentMethodLabel(order.paymentMethod)}
       </span>
       <span aria-hidden className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1F1B16]/[0.07]">
         <span className={cn("block h-full rounded-full", status.bar)} style={{ width: `${status.progress}%` }} />
@@ -570,7 +571,7 @@ function OrderDetail({
             )}
             <div className="border-t border-[#ECE7E0]" />
             <InfoRow icon={CreditCard} label="Forma de pagamento">
-              <span className="uppercase">{order.paymentMethod || "Não informado"}</span>
+              <span className="uppercase">{formatPaymentMethodLabel(order.paymentMethod)}</span>
             </InfoRow>
           </div>
 
@@ -607,7 +608,7 @@ function OrderDetail({
           <div className="flex items-center justify-between gap-3 rounded-[18px] border border-[#E3A008]/40 bg-[#E3A008]/[0.12] px-3.5 py-3">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.04em] text-[#6B6157]">Total a pagar</p>
-              <p className="truncate text-[11px] font-bold uppercase text-[#6B6157]">{order.paymentMethod}</p>
+              <p className="truncate text-[11px] font-bold uppercase text-[#6B6157]">{formatPaymentMethodLabel(order.paymentMethod)}</p>
             </div>
             <p className="shrink-0 text-[28px] font-extrabold leading-none tracking-[-0.01em] text-[#C1440E] tabular-nums">
               {formatBRL(order.total)}

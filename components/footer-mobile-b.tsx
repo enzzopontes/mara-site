@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/lib/auth-context"
+import { StoreHoursText } from "@/components/store-hours-text"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -91,6 +93,7 @@ interface FooterMobileBProps {
  * Não tem ids, então conviver com o rodapé desktop (oculto por CSS) não duplica nada.
  */
 export function FooterMobileB({ withTabBar }: FooterMobileBProps) {
+  const { user } = useAuth()
   const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date())
 
   return (
@@ -198,21 +201,32 @@ export function FooterMobileB({ withTabBar }: FooterMobileBProps) {
             Sua Conta
           </h2>
           <p className="mt-1 text-[12.5px] leading-[17px] font-bold text-white/95">
-            Entre, cadastre-se ou finalize seu pedido.
+            {user ? "Acesse seu perfil ou finalize seu pedido." : "Entre, cadastre-se ou finalize seu pedido."}
           </p>
           <ul className="mt-2.5 grid grid-cols-2 gap-2.5">
-            <li>
-              <Link href="/cadastro" prefetch={false} className={ACCOUNT_CARD_CLASS}>
-                <AccountIcon><UserPlus className="h-[18px] w-[18px]" /></AccountIcon>
-                <AccountLabel title="Criar Conta" hint="Novo por aqui" />
-              </Link>
-            </li>
-            <li>
-              <Link href="/login" prefetch={false} className={ACCOUNT_CARD_CLASS}>
-                <AccountIcon><LogIn className="h-[18px] w-[18px]" /></AccountIcon>
-                <AccountLabel title="Fazer Login" hint="Já sou cliente" />
-              </Link>
-            </li>
+            {user ? (
+              <li>
+                <Link href="/perfil" prefetch={false} className={ACCOUNT_CARD_CLASS}>
+                  <AccountIcon><UserPlus className="h-[18px] w-[18px]" /></AccountIcon>
+                  <AccountLabel title="Meu Perfil" hint="Minha conta" />
+                </Link>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <Link href="/cadastro" prefetch={false} className={ACCOUNT_CARD_CLASS}>
+                    <AccountIcon><UserPlus className="h-[18px] w-[18px]" /></AccountIcon>
+                    <AccountLabel title="Criar Conta" hint="Novo por aqui" />
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" prefetch={false} className={ACCOUNT_CARD_CLASS}>
+                    <AccountIcon><LogIn className="h-[18px] w-[18px]" /></AccountIcon>
+                    <AccountLabel title="Fazer Login" hint="Já sou cliente" />
+                  </Link>
+                </li>
+              </>
+            )}
             <li>
               <Link href="/meus-dados" prefetch={false} className={ACCOUNT_CARD_CLASS}>
                 <AccountIcon><UserCog className="h-[18px] w-[18px]" /></AccountIcon>
@@ -238,7 +252,7 @@ export function FooterMobileB({ withTabBar }: FooterMobileBProps) {
               <Clock className="mt-0.5 h-5 w-5 shrink-0 text-b-yellow" aria-hidden="true" />
               <span>
                 <span className="block font-black">Segunda a Segunda</span>
-                <span className="block font-bold text-white/90">10:00 às 22:30</span>
+                <span className="block font-bold text-white/90"><StoreHoursText /></span>
               </span>
             </li>
             <li className="flex items-start gap-3">

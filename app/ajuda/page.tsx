@@ -1,5 +1,6 @@
 "use client"
 
+import { StoreHoursText } from "@/components/store-hours-text"
 import { HeaderWrapper } from "@/components/header-wrapper"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
@@ -228,7 +229,7 @@ export default function AjudaPage() {
               <Clock className="h-5 w-5 text-[#E3A008] lg:text-b-red max-lg:text-b-red" />
               <p className="font-bold text-gray-800 lg:text-b-ink lg:font-b-display lg:font-normal lg:text-[22px] max-lg:font-extrabold max-lg:text-b-ink">Horário</p>
             </div>
-            <p className="text-sm text-gray-600 lg:text-b-ink-secondary max-lg:font-semibold max-lg:text-b-ink-secondary">Segunda a Segunda: 10:00 às 22:30</p>
+            <p className="text-sm text-gray-600 lg:text-b-ink-secondary max-lg:font-semibold max-lg:text-b-ink-secondary">Segunda a Segunda: <StoreHoursText /></p>
           </div>
         </div>
       </main>

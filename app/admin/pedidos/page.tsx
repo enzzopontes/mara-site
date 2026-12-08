@@ -16,6 +16,7 @@ import { adicionaisManager, type Adicional } from "@/lib/adicionais-manager"
 import { isPickupDeliveryType } from "@/lib/waze"
 
 import { isAdmin as checkIsAdminRole } from "@/lib/supabase/admin"
+import { formatPaymentMethodLabel } from "@/lib/payment-label"
 
 export default function AdminPedidosPage() {
   // useSearchParams (detalhe do pedido no mobile) exige um limite de Suspense
@@ -391,7 +392,7 @@ function AdminPedidosContent() {
                 ? "SIM (ENVIAR)"
                 : "NÃO"}
             </p>
-            <p><span className="font-bold">FORMA DE PAGAMENTO:</span> {(receiptOrder.paymentMethod || "").toUpperCase()}</p>
+            <p><span className="font-bold">FORMA DE PAGAMENTO:</span> {formatPaymentMethodLabel(receiptOrder.paymentMethod).toUpperCase()}</p>
           </div>
 
           {(() => {
