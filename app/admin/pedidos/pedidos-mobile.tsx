@@ -35,6 +35,7 @@ import { appToast } from "@/lib/app-toast"
 import type { Order } from "@/lib/orders-manager"
 import { buildWazeNavigationUrl, isPickupDeliveryType } from "@/lib/waze"
 import { cn } from "@/lib/utils"
+import { formatPaymentMethodLabel } from "@/lib/payment-label"
 
 export type PedidosFilter = "all" | Order["status"]
 export type PaperWidth = "58" | "80"
@@ -127,7 +128,7 @@ function buildReceiptText(order: Order, pricing: Pricing, width: PaperWidth) {
   out.push(line)
   if (order.notes) out.push(`Obs. gerais: ${order.notes}`)
   out.push(`Talheres: ${wantsCutleryOf(order) ? "SIM (ENVIAR)" : "NÃO"}`)
-  out.push(`Pagamento: ${(order.paymentMethod || "").toUpperCase()}`)
+  out.push(`Pagamento: ${formatPaymentMethodLabel(order.paymentMethod).toUpperCase()}`)
   out.push(line, row("Subtotal", num(subtotal)))
   if (deliveryFee > 0) out.push(row("Taxa de entrega", num(deliveryFee)))
   if (hasCouponOf(order)) out.push(row(`Desconto (${order.couponCode || "Cupom"})`, `-${num(order.discountAmount || 0)}`))
@@ -416,7 +417,7 @@ export function PedidosMobile(props: PedidosMobileProps) {
                     )}
                     <span className="block break-words text-[12px] font-medium text-[#6B6157]">
                       {pickup ? "Retirada no balcão" : order.address || "Endereço não informado"} ·{" "}
-                      {(order.paymentMethod || "Não informado").toUpperCase()}
+                      {formatPaymentMethodLabel(order.paymentMethod)}
                     </span>
                     <span className="flex flex-wrap gap-1.5">
                       <AdminPill tone={pickup ? "purple" : "blue"}>{pickup ? "Retirada" : "Entrega"}</AdminPill>
@@ -530,7 +531,7 @@ function OrderDetail({
       </Section>
 
       <Section title="Pagamento e preferências">
-        <Row label="Forma de pagamento" value={(order.paymentMethod || "Não informado").toUpperCase()} />
+        <Row label="Forma de pagamento" value={formatPaymentMethodLabel(order.paymentMethod)} />
         <Row label="Enviar talheres" value={wantsCutleryOf(order) ? "Sim" : "Não"} />
       </Section>
 

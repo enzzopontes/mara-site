@@ -1,4 +1,5 @@
 import { HeaderWrapper } from "@/components/header-wrapper"
+import { StoreHoursText } from "@/components/store-hours-text"
 import { Footer } from "@/components/footer"
 import { OrderSummary } from "@/components/order-summary"
 import { Clock, Truck, Heart, Star, MapPin, Utensils, Trophy } from "lucide-react"
@@ -142,7 +143,7 @@ export default async function SobrePage() {
             <h2 className="font-b-display text-[30px] leading-9">Onde estamos?</h2>
             <p className="mt-2 text-[16px] font-extrabold">Rua Carlos Roberto Crepaldi, 120</p>
             <p className="mt-1.5 text-[15px] font-semibold text-white/90">Centro, Iacanga - SP (Portão de ferro preto)</p>
-            <p className="mt-2 text-[15px] font-extrabold text-b-yellow">Horário de Funcionamento: Segunda a Segunda · 10:00 às 22:30</p>
+            <p className="mt-2 text-[15px] font-extrabold text-b-yellow">Horário de Funcionamento: Segunda a Segunda · <StoreHoursText /></p>
           </section>
         </div>
 
@@ -329,7 +330,7 @@ export default async function SobrePage() {
                   <div className="bg-white/5 lg:bg-white/12 lg:border-0 backdrop-blur-md p-6 rounded-2xl border border-white/10 text-center max-lg:bg-white/12 max-lg:border-0 max-lg:rounded-[14px]">
                     <p className="text-xs font-bold text-yellow-500 lg:text-b-yellow uppercase mb-2 tracking-widest max-lg:text-b-yellow max-lg:font-black">Horário de Funcionamento</p>
                     <p className="font-black text-xl">Segunda a Segunda</p>
-                    <p className="text-gray-400 lg:text-white/85 max-lg:text-white/85 max-lg:font-semibold">10:00 às 22:30</p>
+                    <p className="text-gray-400 lg:text-white/85 max-lg:text-white/85 max-lg:font-semibold"><StoreHoursText /></p>
                   </div>
                 </div>
               </div>
